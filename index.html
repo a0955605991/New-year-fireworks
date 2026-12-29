@@ -27,6 +27,11 @@ button[aria-pressed=true]{background:#f3ead8;color:#0a0c12}
 button:focus-visible{outline:3px solid #7cc4ff;outline-offset:2px}
 #credit{position:fixed;left:0;right:0;bottom:2px;text-align:center;font-size:10px;line-height:1.2;color:#e9dcc4;opacity:.6;pointer-events:none}
 #credit a{color:inherit;text-decoration:none;pointer-events:auto}
+@media (pointer:coarse) and (min-width:700px) and (min-height:600px){
+nav{bottom:34px;gap:12px}button{min-height:54px;padding:0 22px;font-size:19px;border-radius:8px}
+#hint,#tap{bottom:172px;font-size:20px}#credit{bottom:9px;font-size:13px}
+}
+@media (orientation:landscape) and (pointer:coarse) and (min-height:501px){#year,#year.new{left:max(32px,env(safe-area-inset-left));right:auto;top:24px;width:auto;text-align:left;font-size:60px}}
 @media (orientation:landscape) and (max-height:500px){#year,#year.new{left:max(20px,env(safe-area-inset-left));right:auto;top:10px;width:auto;text-align:left;transform:none;font-size:34px}}
 </style>
 </head>
@@ -40,7 +45,7 @@ button:focus-visible{outline:3px solid #7cc4ff;outline-offset:2px}
 <button id="low" data-shape="low" aria-pressed="false">低空</button>
 <button id="row" data-shape="row" aria-pressed="false">百發</button>
 <button id="finale">連發</button>
-<button id="rehearse">預演跨年</button>
+<button id="rehearse" hidden>再放一次</button>
 <button id="sound" aria-pressed="true">聲音</button>
 </nav>
 <small id="credit">音樂 <a href="https://peritune.com/blog/2018/12/27/pv_emotional/" target="_blank" rel="noopener">PeriTune〈PV_Emotional〉</a>・<a href="https://creativecommons.org/licenses/by/4.0/deed.zh-hant" target="_blank" rel="license noopener">CC BY 4.0</a></small>
@@ -641,11 +646,12 @@ function syncSong() {
 function setMode(m, at = 0) {
   mode = m; show = at; rockets = []; parts = []; later = []; glows = []; idle = 199;
   document.body.classList.toggle('show', m !== 'free'); document.body.classList.toggle('live', m === 'live');
-  nav.inert = m === 'live'; rehearseBtn.textContent = m === 'rehearse' ? '結束預演' : '預演跨年';
+  nav.inert = m === 'live'; rehearseBtn.textContent = m === 'rehearse' ? '結束' : '再放一次';
   if (m === 'free') setYear(Date.now() >= MIDNIGHT ? '2027' : '2026');
 }
 // 離零點還有 58 秒時自動開演。中途才打開、或離開一陣子再回來,就先補跑再淡入
 function checkMidnight() {
+  rehearseBtn.hidden = Date.now() < MIDNIGHT; if (mode === 'free') setYear(rehearseBtn.hidden ? '2026' : '2027');
   const left = (MIDNIGHT - Date.now()) / 1000, to = Math.floor((NEW - left) * 60);
   if (left > NEW || left <= NEW - END || (mode === 'live' && to - show < 90)) return;
   // 最長的一發從升空到熄滅約 25 秒,從那之前無聲重跑,正在升空和正在開的才會都在天上
@@ -793,6 +799,8 @@ shapes.forEach(b => b.addEventListener('click', () => {
 document.getElementById('finale').addEventListener('click', () => {
   for (let i = 0; i < 9; i++) later.push([1 + i * 22, () => launch(rnd(W * .12, W * .88), rnd(sea * .2, sea * .45), pick(['botan', 'botan', 'kiku', 'senrin']), M * rnd(.18, .3))]);
 });
+// 網址後面加 #preview,點一下畫面就能提早看整場(自己檢查和錄影用)
+if (location.hash === '#preview') addEventListener('pointerup', () => setMode('rehearse'), { once: true });
 rehearseBtn.addEventListener('click', () => setMode(mode === 'free' ? 'rehearse' : 'free'));
 addEventListener('resize', () => resize());
 resize();
